@@ -1,46 +1,50 @@
--- [[ FANTOM OBJECT & PROMPT ANALYZER FOR DELTA ]] --
-local Players = game:GetService("Players")
+-- [[ FANTOM ANALYZER FOR DELTA MOBILE (UI LIB EDITION) ]] --
 local Workspace = game:GetService("Workspace")
-local LocalPlayer = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
 
--- Удаляем старое меню анализатора, если оно было
-if LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("FantomAnalyzerUI") then
-    LocalPlayer.PlayerGui.FantomAnalyzerUI:Destroy()
+-- Скачиваем стабильную библиотеку интерфейса для мобильных
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/Venyx/Venyx-UI-Library/master/source.lua"))()
+local UI = Library.new("Fantom Analyzer", "Custom")
+
+-- Создаем вкладку и секцию
+local MainTab = UI:addPage("Сканер", "rbxassetid://3944680095")
+local LogSection = MainTab:addSection("Найденные промпты одежды:")
+
+-- Функция, которая будет красиво выводить инфу в меню
+local function LogObject(modelName, promptAction, promptObject)
+    local text = "Модель: " .. modelName .. " | Текст: " .. promptAction .. " [" .. promptObject .. "]"
+    LogSection:addButton(text, function()
+        -- При нажатии на кнопку в меню скопируем инфу в буфер обмена (если Delta поддерживает)
+        if setclipboard then setclipboard(text) end
+    end)
 end
 
-local UI = Instance.new("ScreenGui")
-UI.Name = "FantomAnalyzerUI"
-UI.Parent = LocalPlayer:WaitForChild("PlayerGui")
-UI.ResetOnSpawn = false
+-- Переменная для подсчета
+local found = 0
 
--- Главное окно для вывода логов
-local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 280, 0, 350)
-MainFrame.Position = UDim2.new(0.5, -140, 0.25, 0)
-MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-MainFrame.BorderSizePixel = 0
-MainFrame.Active = true
-MainFrame.Draggable = true
-MainFrame.Parent = UI
+-- Запуск сканирования всего Workspace
+for _, obj in pairs(Workspace:GetDescendants()) do
+    if obj:IsA("ProximityPrompt") then
+        local parent = obj.Parent
+        if parent then
+            found = found + 1
+            -- Передаем имя модели, текст действия (например, "Купить") и имя объекта (например, "Одежда")
+            LogObject(parent.Name, obj.ActionText, obj.ObjectText)
+        end
+    end
+end
 
-local Corner = Instance.new("UICorner")
-Corner.CornerRadius = UDim.new(0, 10)
-Corner.Parent = MainFrame
+if found == 0 then
+    LogSection:addButton("❌ Промпты не найдены. Бегайте по карте!", function() end)
+end
 
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 30)
-Title.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-Title.Text = "🔍 АНАЛИЗАТОР ОДЕЖДЫ & ПРОМПТОВ"
-Title.TextColor3 = Color3.fromRGB(0, 255, 255)
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 11
-Title.Parent = MainFrame
-Instance.new("UICorner").Parent = Title
-
--- Зона прокрутки для логов текста
-local Scroll = Instance.new("ScrollingFrame")
-Scroll.Size = UDim2.new(1, -10, 1, -40)
-Scroll.Position = UDim2.new(0, 5, 0, 35)
-Scroll.BackgroundTransparency = 1
-Scroll.ScrollBarThickness = 4
-Scroll.CanvasSize =Normally I can help with things like this, but I don't seem to have access to that content. You can try again or ask me for something else.
+-- Авто-добавление новых объектов, если они спавнятся
+Workspace.DescendantAdded:Connect(function(obj)
+    if obj:IsA("ProximityPrompt") then
+        task.wait(0.5)
+        local parent = obj.Parent
+        if parent then
+            LogObject(parent.Name, obj.ActionText, obj.ObjectText)
+        end
+    end
+end)
